@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Warung Buk Nila</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+
+</head>
+
+<body class="light-mode">
+
+    <div id="login-page" class="view active">
+        <div class="login-container">
+            <h1 class="brand-title">🏪 Warung Buk Nila</h1>
+            <p class="brand-tagline">Mudah, Cepat, dan Rapi</p>
+            <form id="login-form">
+                <div class="form-group">
+                    <label>Username</label>
+                    <input type="text" id="login-username" required class="form-control">
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="login-password" required class="form-control">
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">Masuk</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="main-layout" class="view">
+        <nav class="sidebar">
+            <div class="sidebar-brand">
+                <img id="side-logo" class="shop-logo-img" src="" alt="" style="display:none;">
+                <h2 id="side-name">WBN</h2>
+            </div>
+            <ul class="nav-menu">
+                <li onclick="navigate('dashboard')" class="nav-item" data-target="dashboard">Dashboard</li>
+                <li onclick="navigate('pos')" class="nav-item" data-target="pos">Kasir</li>
+                <li onclick="navigate('products')" class="nav-item" data-target="products">Produk</li>
+                <li onclick="navigate('stock')" class="nav-item" data-target="stock">Stok</li>
+                <li onclick="navigate('transactions')" class="nav-item" data-target="transactions">Transaksi</li>
+                <li onclick="navigate('reports')" class="nav-item" data-target="reports">Laporan</li>
+                <li onclick="navigate('settings')" class="nav-item" data-target="settings">Pengaturan</li>
+                <li onclick="logout()" class="text-danger">Keluar</li>
+            </ul>
+        </nav>
+
+        <main class="content">
+            <header class="main-header card mb-1">
+
+                <div class="notification-container" onclick="toggleNotifications()">
+                    🔔 <span id="notif-badge" class="notif-badge">0</span>
+                    <ul id="notif-list" class="card notif-list" style="display:none;"></ul>
+                </div>
+
+                <div class="header-shop-info">
+                    <h2 id="header-shop-name">Warung Buk Nila</h2>
+                    <p class="tagline">"Mudah, Cepat, dan Rapi"</p>
+                </div>
+                <div class="theme-toggle" onclick="toggleDarkMode()">
+                    <i id="theme-icon" class="fa-solid fa-moon"></i>
+                </div>
+            </header>
+
+            <section id="view-dashboard" class="page-view">
+                <h2>Dashboard Analitik</h2>
+                <div class="grid-4 mb-1">
+                    <div class="card stat-card">Penjualan Hari Ini<br><strong id="dash-sales">Rp 0</strong></div>
+                    <div class="card stat-card">Transaksi Hari Ini<br><strong id="dash-trx">0</strong></div>
+                    <div class="card stat-card">Keuntungan Hari Ini<br><strong id="dash-profit">Rp 0</strong></div>
+                    <div class="card stat-card">Total Jenis Produk<br><strong id="dash-qty-prod">0</strong></div>
+                </div>
+                <div class="grid-2 mb-1">
+                    <div class="card stat-card">Penjualan Mingguan<br><strong id="dash-weekly-sales">Rp 0</strong></div>
+                    <div class="card stat-card">Penjualan Bulanan<br><strong id="dash-monthly-sales">Rp 0</strong></div>
+                </div>
+                <div class="grid-2 mb-1">
+                    <div class="card stat-card">Produk Terlaris<br><strong id="dash-best">Belum ada</strong></div>
+                    <div class="card stat-card">Produk Paling Untung<br><strong id="dash-most-profitable">Belum
+                            ada</strong></div>
+                </div>
+                <div class="card mt-1">
+                    <h3>⚠️ Peringatan Stok Menipis / Habis</h3>
+                    <ul id="dash-low-stock" class="list-group mt-1"></ul>
+                </div>
+                <div class="card mt-1">
+                    <canvas id="salesChart" height="100"></canvas>
+                </div>
+                <div class="card mb-1">
+
+                </div>
+            </section>
+
+            <section id="view-pos" class="page-view">
+                <div class="pos-layout">
+                    <div class="pos-products">
+
+                        <div class="pos-sticky-search">
+                            <input type="text" id="pos-search" placeholder="Ketik nama produk untuk mencari cepat..."
+                                class="form-control mb-1">
+                        </div>
+
+                        <h3>⭐ Produk Terlaris (Quick Sale)</h3>
+                        <div id="pos-favorites" class="grid-3 mb-1"></div>
+
+                        <h3>Semua Daftar Produk</h3>
+                        <div id="pos-grid" class="grid-3"></div>
+
+                    </div>
+
+                    <div id="pos-cart" class="pos-cart card">
+                        <div class="flex-between mb-1">
+                            <h3>Keranjang Belanja</h3>
+                            <button onclick="clearCart()" class="btn btn-danger btn-sm">Kosongkan</button>
+                        </div>
+                        <div id="cart-items" class="cart-items-container"></div>
+                        <div class="cart-summary">
+                            <div class="summary-row">Subtotal: <span id="cart-subtotal">Rp 0</span></div>
+                            <div class="summary-row">Total Akhir: <h2 id="cart-total">Rp 0</h2>
+                            </div>
+                            <div class="form-group">
+                                <label>Uang Pembayaran Pelanggan</label>
+                                <input type="number" id="cart-cash" placeholder="Masukkan nominal uang"
+                                    class="form-control">
+                            </div>
+                            <div class="summary-row mt-1">Kembalian: <span id="cart-change">Rp 0</span></div>
+                            <button onclick="processPayment()" class="btn btn-primary btn-block mt-1">Selesaikan &
+                                Bayar</button>
+                        </div>
+                    </div>
+                </div>
+                <div id="cart-sheet" onclick="openCartSheet()">
+
+                    <div class="cart-sheet-header">
+                        🛒 <span id="mobile-cart-text">0 Item • Rp0</span>
+                    </div>
+
+                </div>
+
+                <div id="cart-sheet-modal">
+
+                    <div class="sheet-content">
+
+                        <div class="sheet-handle"></div>
+
+                        <div class="flex-between mb-1">
+                            <h3>🛒 Keranjang Belanja</h3>
+                            <button class="sheet-close-btn" onclick="closeCartSheet()">
+                                ✕
+                            </button>
+                        </div>
+
+                        <div id="sheet-cart-content">
+
+                            <div id="mobile-cart-items"></div>
+
+                            <div class="cart-summary">
+
+                                <div class="summary-row">
+                                    <span>Subtotal</span>
+                                    <span id="mobile-cart-subtotal">Rp 0</span>
+                                </div>
+
+                                <div class="summary-row">
+                                    <strong>Total</strong>
+                                    <strong id="mobile-cart-total">Rp 0</strong>
+                                </div>
+
+                                <div class="form-group mt-1">
+                                    <label>Uang Pelanggan</label>
+
+                                    <input type="number" id="mobile-cart-cash" class="form-control"
+                                        placeholder="Masukkan uang pelanggan">
+                                </div>
+
+                                <div class="summary-row">
+                                    <span>Kembalian</span>
+                                    <span id="mobile-cart-change">Rp 0</span>
+                                </div>
+
+                                <button onclick="processPayment()" class="btn btn-primary btn-block mt-1">
+                                    Selesaikan & Bayar
+                                </button>
+
+                            </div>
+
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+            <section id="view-products" class="page-view">
+
+                <div class="products-sticky-header">
+
+                    <div class="flex-between mb-1">
+                        <h2>Daftar Produk</h2>
+                        <button onclick="openAddProductModal()" class="btn btn-primary">
+                            + Tambah Produk Baru
+                        </button>
+                    </div>
+
+                    <input type="text" id="product-search" placeholder="Cari nama produk..." class="form-control mb-1">
+
+                </div>
+                <div class="table-responsive card">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Gambar</th>
+                                <th>Nama Produk</th>
+                                <th>Kategori</th>
+                                <th>Harga Modal</th>
+                                <th>Harga Jual</th>
+                                <th>Sisa Stok</th>
+                                <th>Aksi Kontrol</th>
+                            </tr>
+                        </thead>
+                        <tbody id="product-table-body"></tbody>
+                    </table>
+                </div>
+                <div id="product-card-list" class="product-card-list"></div>
+                <div id="trx-card-list" class="trx-card-list"></div>
+            </section>
+
+            <section id="view-stock" class="page-view">
+
+                <div class="stock-sticky-header">
+
+                    <div class="flex-between mb-1">
+                        <h2>Mutasi & Manajemen Stok</h2>
+                        <div>
+                            <button onclick="showModal('stock-in-modal')" class="btn btn-success">
+                                📦 Barang Masuk
+                            </button>
+                            <button onclick="showModal('stock-out-modal')" class="btn btn-danger">
+                                📤 Barang Keluar
+                            </button>
+                        </div>
+                    </div>
+
+                </div>
+                <div class="table-responsive card">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Tanggal & Waktu</th>
+                                <th>Nama Produk</th>
+                                <th>Jenis Mutasi</th>
+                                <th>Jumlah Qty</th>
+                                <th>Keterangan Tambahan</th>
+                            </tr>
+                        </thead>
+                        <tbody id="stock-table-body"></tbody>
+                    </table>
+                </div>
+                <div id="stock-card-list" class="stock-card-list"></div>
+            </section>
+
+            <section id="view-transactions" class="page-view">
+                <h2>Riwayat Semua Transaksi</h2>
+                <div class="flex mb-1">
+                    <input type="date" id="trx-filter-date" class="form-control mr-1">
+                    <button onclick="loadTransactions()" class="btn btn-primary">Filter Tanggal</button>
+                </div>
+                <div class="table-responsive card">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>No. Transaksi</th>
+                                <th>Tanggal</th>
+                                <th>Jam</th>
+                                <th>Total Omset</th>
+                                <th>Total Untung</th>
+                                <th>Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="trx-table-body"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="view-reports" class="page-view">
+                <div class="flex-between mb-1">
+                    <h2>Laporan Omset & Keuntungan</h2>
+                    <button onclick="exportExcel()" class="btn btn-success">📥 Ekspor Data ke Excel</button>
+                    <button onclick="exportPDF()" class="btn btn-danger">📥 Ekspor PDF</button>
+                </div>
+                <div class="card mb-1">
+                    <canvas id="reportChart" height="120"></canvas>
+                </div>
+            </section>
+
+            <section id="view-settings" class="page-view">
+                <h2>Pengaturan Aplikasi</h2>
+                <div class="grid-2">
+                    <div class="card mb-1">
+                        <h3>Identitas Warung</h3>
+                        <div class="form-group mt-1">
+                            <label>Nama Toko / Warung</label>
+                            <input type="text" id="set-shop-name" class="form-control">
+                        </div>
+
+                        <div class="form-group">
+                            <label>Logo Warung Baru</label>
+                            <input type="file" id="set-shop-logo" accept="image/*" class="form-control">
+                        </div>
+                        <div class="form-group mt-1">
+                            <label>Nama Pemilik</label>
+                            <input type="text" id="set-owner" class="form-control">
+                        </div>
+                        <div class="form-group">
+                            <label>Nomor Telepon</label>
+                            <input type="text" id="set-phone" class="form-control">
+                        </div>
+                        <div class="form-group">
+                            <label>Alamat Lengkap Warung</label>
+                            <input type="text" id="set-address" class="form-control">
+                        </div>
+                        <button onclick="resetAllData()" class="btn btn-danger btn-block mt-2">Peringatan:
+                            Reset Seluruh
+                            Data</button>
+                        <button onclick="saveShopSettings()" class="btn btn-primary btn-block">Simpan
+                            Identitas</button>
+                    </div>
+                    <div class="card mb-1">
+                        <h3>Ganti Akses Akun</h3>
+                        <div class="form-group mt-1">
+                            <label>Username Baru</label>
+                            <input type="text" id="set-user" class="form-control">
+                        </div>
+                        <div class="form-group">
+                            <label>Password Baru</label>
+                            <input type="password" id="set-pass" class="form-control">
+                        </div>
+                        <button onclick="changeCredentials()" class="btn btn-primary btn-block">Perbarui
+                            Akun</button>
+                    </div>
+                </div>
+                <div class="card mt-1">
+                    <h3>Sistem Backup & Keamanan Data</h3>
+                    <div class="flex-between mt-1">
+                        <button onclick="backupData()" class="btn btn-primary">Unduh Backup Data
+                            (.json)</button>
+                        <div class="flex">
+                            <input type="file" id="restore-file" accept=".json" class="form-control mr-1">
+                            <button onclick="restoreData()" class="btn btn-danger">Pulihkan Restore
+                                Data</button>
+                        </div>
+                    </div>
+                    <button onclick="toggleDarkMode()" class="btn btn-secondary btn-block mt-1">Ubah Tema
+                        (Light / Dark
+                        Mode)</button>
+                </div>
+            </section>
+        </main>
+
+        <nav class="bottom-nav">
+            <div class="bottom-nav-item" onclick="navigate('dashboard')">📊<span>Dash</span></div>
+            <div class="bottom-nav-item" onclick="navigate('pos')">🛒<span>Kasir</span></div>
+            <div class="bottom-nav-item" onclick="navigate('products')">📦<span>Produk</span></div>
+            <div class="bottom-nav-item" onclick="navigate('stock')">🔄<span>Stok</span></div>
+            <div class="bottom-nav-item" onclick="navigate('settings')">⚙️<span>Opsi</span></div>
+        </nav>
+    </div>
+
+    <div id="product-modal" class="modal">
+        <div class="modal-content card">
+            <h2 id="product-modal-title">Data Pengelolaan Produk</h2>
+            <form id="product-form">
+                <input type="hidden" id="prod-id">
+                <div class="form-group"><label>Nama Produk</label><input type="text" id="prod-name" required
+                        class="form-control"></div>
+                <div class="form-group"><label>Kategori</label>
+                    <select id="prod-category" class="form-control">
+                        <option>Makanan</option>
+                        <option>Minuman</option>
+                    </select>
+                </div>
+                <div class="form-group"><label>Harga Modal (Rp)</label><input type="number" id="prod-cost" required
+                        class="form-control"></div>
+                <div class="form-group"><label>Harga Jual (Rp)</label><input type="number" id="prod-price" required
+                        class="form-control"></div>
+                <div class="form-group"><label>Kelola Manajemen Stok?</label>
+                    <select id="prod-manage-stock" onchange="toggleStockFields()" class="form-control">
+                        <option value="true">Ya</option>
+                        <option value="false">Tidak</option>
+                    </select>
+                </div>
+                <div id="stock-fields">
+                    <div class="form-group"><label>Stok Awal Batas</label><input type="number" id="prod-stock" value="0"
+                            class="form-control"></div>
+                    <div class="form-group"><label>Batas Minimum Alarm Stok</label><input type="number"
+                            id="prod-min-stock" value="5" class="form-control"></div>
+                </div>
+                <div class="form-group">
+                    <label>Unggah Gambar Produk</label>
+                    <input type="file" id="prod-image" accept="image/*" class="form-control">
+                    <div id="product-img-preview" class="mt-1"></div>
+                </div>
+                <div class="flex-end">
+                    <button type="button" onclick="closeModal('product-modal')"
+                        class="btn btn-secondary mr-1">Batal</button>
+                    <button type="submit" class="btn btn-primary">Simpan Data</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="stock-in-modal" class="modal">
+        <div class="modal-content card">
+            <h2>📦 Form Barang Masuk (Restock)</h2>
+            <form id="stock-in-form" onsubmit="handleStockMutate(event, 'Masuk')">
+                <div class="form-group">
+                    <label>Pilih Produk</label>
+                    <select id="stock-in-product" class="form-control" required></select>
+                </div>
+                <div class="form-group">
+                    <label>Jumlah Tambah Stok (Qty)</label>
+                    <input type="number" id="stock-in-qty" min="1" required class="form-control">
+                </div>
+                <div class="form-group">
+                    <label>Keterangan / Catatan</label>
+                    <input type="text" id="stock-in-note" placeholder="Contoh: Kulakan pasar, kiriman agen"
+                        class="form-control">
+                </div>
+                <div class="flex-end">
+                    <button type="button" onclick="closeModal('stock-in-modal')"
+                        class="btn btn-secondary mr-1">Batal</button>
+                    <button type="submit" class="btn btn-success">Simpan Stok Masuk</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="stock-out-modal" class="modal">
+        <div class="modal-content card">
+            <h2>📤 Form Barang Keluar (Penyusutan/Rusak)</h2>
+            <form id="stock-out-form" onsubmit="handleStockMutate(event, 'Keluar')">
+                <div class="form-group">
+                    <label>Pilih Produk</label>
+                    <select id="stock-out-product" class="form-control" required></select>
+                </div>
+                <div class="form-group">
+                    <label>Jumlah Pengurangan Stok (Qty)</label>
+                    <input type="number" id="stock-out-qty" min="1" required class="form-control">
+                </div>
+                <div class="form-group">
+                    <label>Keterangan Alasan Keluar</label>
+                    <input type="text" id="stock-out-note" placeholder="Contoh: Produk kedaluwarsa, botol pecah"
+                        class="form-control">
+                </div>
+                <div class="flex-end">
+                    <button type="button" onclick="closeModal('stock-out-modal')"
+                        class="btn btn-secondary mr-1">Batal</button>
+                    <button type="submit" class="btn btn-danger">Simpan Stok Keluar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="trx-detail-modal" class="modal">
+        <div class="modal-content card">
+            <h2>📄 Rincian Detail Transaksi</h2>
+            <div id="trx-detail-content" class="mt-1"></div>
+            <div class="flex-end mt-1">
+                <button type="button" onclick="closeModal('trx-detail-modal')" class="btn btn-secondary">Tutup
+                    Rincian</button>
+            </div>
+        </div>
+    </div>
+    <div id="toast-container" class="toast-container"></div>
+    <script src="app.js"></script>
+</body>
+
+</html>
